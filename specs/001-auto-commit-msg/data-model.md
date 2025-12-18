@@ -1,0 +1,348 @@
+# Data Model: Automated Git Commit Message Generator
+
+**Date**: 2025-12-17
+**Purpose**: Define entities, their attributes, relationships, and validation rules
+
+## Overview
+
+This is a stateless CLI application with no persistent storage. The data model describes the runtime entities that flow through the system during a single commit operation.
+
+## Entities
+
+### 1. Configuration
+
+Runtime configuration loaded from environment variables and CLI arguments.
+
+**Attributes**:
+- `endpoint: str` - Ollama API endpoint URL
+  - Source: `GITCOMMIT_ENDPOINT` env var or `--endpoint` flag
+  - Default: `"http://ollama.ikaganacar.com"`
+  - Validation: Must be valid HTTP/HTTPS URL
+- `timeout: int` - LLM request timeout in seconds
+  - Source: `GITCOMMIT_TIMEOUT` env var or `--timeout` flag
+  - Default: `120`
+  - Validation: Must be positive integer, recommended range 10-300 seconds
+- `model: str` - LLM model name for message generation
+  - Source: `GITCOMMIT_MODEL` env var or `--model` flag
+  - Default: `"codellama:7b"`
+  - Validation: Must be non-empty string (actual model availability checked at runtime)
+- `editor: str` - Text editor command for message editing
+  - Source: `VISUAL` env var > `EDITOR` env var > platform default
+  - Default: `"vi"` (Unix) or `"notepad"` (Windows)
+  - Validation: Must be executable command (checked at invocation time)
+
+**Lifecycle**: Created at CLI startup, immutable throughout execution
+
+**Relationships**:
+- Used by `LLMClient` for API configuration
+- Used by `GitOperations` for commit execution
+- Used by `EditorInvoker` for message editing
+
+---
+
+### 2. StagedChanges
+
+Represents git staged changes and their diff representation.
+
+**Attributes**:
+- `has_changes: bool` - Whether any changes are staged
+  - Derived from: `git diff --staged --quiet` exit code
+  - Validation: N/A (boolean flag)
+- `diff: str` - Full diff output of staged changes
+  - Derived from: `git diff --staged`
+  - Validation: Non-empty if `has_changes` is True
+  - Format: Unified diff format with file paths, line numbers, additions (+), deletions (-)
+- `file_count: int` - Number of files with staged changes
+  - Derived from: Parsing diff output or `git diff --staged --name-only | wc -l`
+  - Validation: >= 0, should be > 0 if `has_changes` is True
+
+**Lifecycle**: Created during initial git repository check, immutable
+
+**Relationships**:
+- Checked by `GitOperations.check_staged_changes()`
+- Passed to `LLMClient.generate_message()` for message generation
+
+**State Transitions**:
+```
+None (no check) -> StagedChanges(has_changes=False) [No staged changes error]
+None (no check) -> StagedChanges(has_changes=True, diff=...) [Proceed to generation]
+```
+
+---
+
+### 3. CommitMessage
+
+Generated or edited commit message following Conventional Commit format.
+
+**Attributes**:
+- `text: str` - Full commit message content
+  - Validation: Non-empty, max recommended length 500 chars (soft limit)
+  - Format: Conventional Commit structure (see validation rules below)
+- `is_valid: bool` - Whether message passes Conventional Commit format validation
+  - Derived from: `validate_conventional_commit(text)`
+  - Validation: N/A (boolean flag)
+- `validation_error: Optional[str]` - Specific validation error if `is_valid` is False
+  - Examples: "Missing colon after type", "Description too long (120 chars, max 100)"
+  - Validation: Present only when `is_valid` is False
+- `source: MessageSource` - How the message was created
+  - Values: `LLM_GENERATED`, `USER_EDITED`
+  - Validation: Must be one of defined enum values
+
+**Validation Rules** (Conventional Commit format):
+```
+Pattern: <type>[optional scope]: <description>
+
+         [optional body]
+
+         [optional footer]
+
+Type validation:
+  - Must be one of: feat, fix, docs, style, refactor, perf, test, chore, ci, build
+  - Must be lowercase
+
+Scope validation:
+  - Optional, enclosed in parentheses: (scope)
+  - If present: lowercase alphanumeric with hyphens, e.g., (api), (user-auth)
+
+Breaking change:
+  - Optional exclamation mark after type/scope: feat!, fix(api)!
+  - Or footer line: "BREAKING CHANGE: <description>"
+
+Description validation:
+  - Required, must start with space after colon
+  - Max length: 100 characters
+  - Imperative mood (recommended, not enforced)
+  - No period at end (recommended, not enforced)
+
+Body validation:
+  - Optional, must be separated from description by blank line
+  - Wrapped at 72 characters (recommended, not enforced)
+
+Footer validation:
+  - Optional, must be separated from body by blank line
+  - Format: "<token>: <value>" or "BREAKING CHANGE: <description>"
+```
+
+**Lifecycle**:
+```
+Created (LLM) -> Validated -> [Valid] -> Displayed to user -> Confirmed -> Committed
+                            -> [Invalid] -> Displayed with warning -> User edits -> Re-validated
+Created (LLM) -> User chooses edit -> Edited -> Re-validated -> Committed
+```
+
+**Relationships**:
+- Generated by `LLMClient.generate_message()`
+- Validated by `MessageValidator.validate()`
+- Edited via `EditorInvoker.edit_message()`
+- Committed via `GitOperations.create_commit()`
+
+---
+
+### 4. UserAction
+
+User's choice after seeing the generated/edited commit message.
+
+**Attributes**:
+- `action_type: ActionType` - Type of action chosen
+  - Values: `CONFIRM`, `EDIT`, `CANCEL`
+  - Validation: Must be one of defined enum values
+- `timestamp: datetime` - When action was taken
+  - Validation: Must be valid datetime (for logging/debugging)
+
+**Lifecycle**: Created when user makes a choice, triggers next workflow step
+
+**State Transitions**:
+```
+Message displayed -> UserAction(CONFIRM) -> Commit executed -> Exit(0)
+Message displayed -> UserAction(EDIT) -> Editor opened -> Message edited -> Re-validate
+Message displayed -> UserAction(CANCEL) -> Exit(1)
+Editor opened -> User exits without saving -> UserAction(CANCEL) -> Exit(1)
+```
+
+**Relationships**:
+- Triggers `GitOperations.create_commit()` if CONFIRM
+- Triggers `EditorInvoker.edit_message()` if EDIT
+- Triggers application exit if CANCEL
+
+---
+
+### 5. LLMRequest
+
+Represents a request to the Ollama API for message generation.
+
+**Attributes**:
+- `model: str` - LLM model name
+  - Source: `Configuration.model`
+  - Validation: Non-empty string
+- `prompt: str` - Git diff content to analyze
+  - Source: `StagedChanges.diff`
+  - Validation: Non-empty string
+- `system: str` - System prompt instructing message format
+  - Source: `prompts.COMMIT_MESSAGE_SYSTEM_PROMPT`
+  - Validation: Non-empty string
+- `stream: bool` - Whether to stream response
+  - Fixed value: `False` (streaming not used)
+- `options: dict` - LLM generation parameters
+  - Fields: `temperature` (0.7), `top_p` (0.9)
+  - Validation: temperature in [0.0, 2.0], top_p in [0.0, 1.0]
+
+**Lifecycle**: Created immediately before API call, discarded after response received
+
+**Relationships**:
+- Created by `LLMClient.generate_message()`
+- Sent to Ollama API endpoint
+- Produces `LLMResponse`
+
+---
+
+### 6. LLMResponse
+
+Response from Ollama API containing generated commit message.
+
+**Attributes**:
+- `model: str` - Model that generated the response
+  - Validation: Should match request model
+- `response: str` - Generated commit message text
+  - Validation: Non-empty string
+- `total_duration: int` - Total request duration in nanoseconds
+  - Validation: Positive integer
+  - Used for: Performance logging/debugging
+- `done: bool` - Whether generation completed successfully
+  - Validation: Must be `True` for non-streaming mode
+- `error: Optional[str]` - Error message if request failed
+  - Present only on error responses
+
+**Lifecycle**: Received from API, parsed to extract `response` field, then discarded
+
+**Relationships**:
+- Produced by Ollama API
+- Parsed by `LLMClient.generate_message()`
+- `response` field becomes `CommitMessage.text`
+
+---
+
+### 7. Error
+
+Represents error conditions during workflow execution.
+
+**Attributes**:
+- `error_type: ErrorType` - Category of error
+  - Values:
+    - `NO_STAGED_CHANGES` - No changes in staging area (FR-002)
+    - `GIT_NOT_FOUND` - Git executable not in PATH
+    - `NOT_GIT_REPOSITORY` - Current directory not a git repository
+    - `LLM_TIMEOUT` - LLM request exceeded timeout (FR-010b)
+    - `LLM_CONNECTION_ERROR` - Cannot connect to Ollama endpoint (FR-010)
+    - `LLM_MODEL_NOT_FOUND` - Specified model not available (HTTP 404)
+    - `EDITOR_NOT_FOUND` - Editor command not found
+    - `EDITOR_FAILED` - Editor exited with error
+    - `COMMIT_FAILED` - Git commit command failed (e.g., pre-commit hook rejection)
+- `message: str` - Human-readable error message
+  - Validation: Non-empty, clear, actionable (SC-005)
+  - Examples:
+    - "No staged changes found. Use 'git add' to stage changes before committing."
+    - "Connection to http://ollama.ikaganacar.com failed. Check network connectivity."
+    - "LLM request timed out after 120 seconds. Try increasing GITCOMMIT_TIMEOUT."
+- `exit_code: int` - POSIX exit code
+  - Validation: Non-zero (1 for user errors, 2 for system errors)
+  - Mapping:
+    - 1: User errors (no staged changes, cancellation, invalid usage)
+    - 2: System errors (git not found, LLM connection failure, editor failure)
+
+**Lifecycle**: Created when error condition detected, logged to stderr, triggers application exit
+
+**Relationships**:
+- Created by any module encountering error condition
+- Logged via `typer.secho(err=True)` to stderr
+- Triggers `raise typer.Exit(code=error.exit_code)`
+
+---
+
+## Entity Relationships Diagram
+
+```
+Configuration
+    ├──> LLMClient (uses endpoint, timeout, model)
+    ├──> EditorInvoker (uses editor)
+    └──> GitOperations (uses for commit execution context)
+
+StagedChanges
+    ├──> LLMClient (diff passed to generate_message)
+    └──> [if has_changes=False] -> Error(NO_STAGED_CHANGES)
+
+LLMRequest
+    └──> LLMResponse (API call result)
+
+LLMResponse
+    └──> CommitMessage (response field extracted)
+
+CommitMessage
+    ├──> MessageValidator (validates format)
+    ├──> EditorInvoker (if user chooses EDIT)
+    └──> GitOperations (if user chooses CONFIRM)
+
+UserAction
+    ├──> [CONFIRM] -> GitOperations.create_commit()
+    ├──> [EDIT] -> EditorInvoker.edit_message()
+    └──> [CANCEL] -> Exit(1)
+
+Error
+    └──> Application Exit (via typer.Exit)
+```
+
+---
+
+## Workflow State Machine
+
+```
+START
+  ├──> Load Configuration
+  │      └──> Check Staged Changes
+  │            ├──> [has_changes=False] -> Error(NO_STAGED_CHANGES) -> EXIT(1)
+  │            └──> [has_changes=True] -> Generate Message (LLM)
+  │                   ├──> [Timeout] -> Error(LLM_TIMEOUT) -> EXIT(2)
+  │                   ├──> [Connection Error] -> Error(LLM_CONNECTION_ERROR) -> EXIT(2)
+  │                   └──> [Success] -> Validate Message
+  │                          ├──> [Valid] -> Display Message -> Get User Action
+  │                          └──> [Invalid] -> Display Message + Warning -> Get User Action
+  │
+  └──> Get User Action
+         ├──> [CONFIRM] -> Create Commit
+         │       ├──> [Success] -> EXIT(0)
+         │       └──> [Failure] -> Error(COMMIT_FAILED) -> EXIT(2)
+         ├──> [EDIT] -> Open Editor
+         │       ├──> [Edited] -> Validate Message -> Get User Action (loop)
+         │       └──> [Cancelled] -> EXIT(1)
+         └──> [CANCEL] -> EXIT(1)
+```
+
+---
+
+## Validation Summary
+
+| Entity | Validation Rules | Enforced By |
+|--------|------------------|-------------|
+| Configuration | URL format (endpoint), positive int (timeout), non-empty (model) | Typer parameter validation + config.py |
+| StagedChanges | Non-empty diff if has_changes=True | git_ops.py |
+| CommitMessage | Conventional Commit regex pattern (type, scope, description length) | message_validator.py |
+| LLMRequest | Non-empty prompt/system, valid temperature/top_p ranges | llm_client.py |
+| LLMResponse | Non-empty response, done=True | llm_client.py |
+| UserAction | Valid enum value (CONFIRM/EDIT/CANCEL) | main.py user input handling |
+| Error | Non-zero exit code, non-empty message | Error class constructor |
+
+---
+
+## Immutability and State
+
+**Immutable entities** (created once, never modified):
+- Configuration
+- StagedChanges
+- LLMRequest
+- LLMResponse
+- Error
+
+**Mutable entities** (can change during workflow):
+- CommitMessage (text can be edited by user)
+- UserAction (new action created each time user makes choice)
+
+**No persistent state**: All entities exist only in memory during single execution. No database, no files (except temporary editor file, immediately deleted).
