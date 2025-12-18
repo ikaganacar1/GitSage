@@ -2,6 +2,8 @@
 
 import httpx
 
+from gitsage.tag_parser import strip_thinking_tags
+
 
 class OllamaClient:
     """Client for interacting with Ollama API to generate commit messages.
@@ -24,13 +26,15 @@ class OllamaClient:
     def generate_message(self, diff: str, system_prompt: str, model: str) -> str:
         """Generate commit message from git diff using Ollama LLM.
 
+        Automatically strips <think>...</think> tags from LLM responses before returning.
+
         Args:
             diff: Git diff content to analyze
             system_prompt: System prompt instructing message format
             model: LLM model name (e.g., "codellama:7b")
 
         Returns:
-            Generated commit message text
+            Generated commit message text with thinking tags removed
 
         Raises:
             httpx.TimeoutException: Request exceeded configured timeout
@@ -54,11 +58,20 @@ class OllamaClient:
 
                 data = response.json()
                 if "response" not in data:
-                    raise ValueError(
-                        "Missing 'response' field in Ollama API response"
-                    )
+                    raise ValueError("Missing 'response' field in Ollama API response")
 
-                return data["response"]
+                raw_message = data["response"]
+
+                # Strip thinking tags from LLM output
+                cleaned_message, had_tags = strip_thinking_tags(raw_message)
+
+                # Log if tags were removed (for debugging/monitoring)
+                if had_tags:
+                    # In production, this could log to a file or monitoring system
+                    # For now, we silently clean the message
+                    pass
+
+                return cleaned_message
 
             except httpx.TimeoutException:
                 # Re-raise timeout exceptions as-is

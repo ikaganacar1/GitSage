@@ -2,7 +2,6 @@
 
 import subprocess
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -16,7 +15,7 @@ class StagedChanges:
     """
 
     has_changes: bool
-    diff: Optional[str] = None
+    diff: str | None = None
     file_count: int = 0
 
 

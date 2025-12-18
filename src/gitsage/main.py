@@ -1,23 +1,22 @@
-"""Main CLI application for gitcommit tool."""
+"""Main CLI application for gitsage tool."""
 
-import sys
 
 import httpx
 import typer
 
-from gitcommit.config import Configuration
-from gitcommit.git_ops import (
+from gitsage.config import Configuration
+from gitsage.git_ops import (
     GitNotFoundError,
     NotAGitRepositoryError,
     check_staged_changes,
     create_commit,
     get_staged_diff,
 )
-from gitcommit.llm_client import OllamaClient
-from gitcommit.message_validator import validate_conventional_commit
-from gitcommit.prompts import COMMIT_MESSAGE_SYSTEM_PROMPT
+from gitsage.llm_client import OllamaClient
+from gitsage.message_validator import validate_conventional_commit
+from gitsage.prompts import COMMIT_MESSAGE_SYSTEM_PROMPT
 
-app = typer.Typer(help="AI-powered git commit message generator using Ollama")
+app = typer.Typer(help="GitSage - AI-powered git commit message generator with atomic commits")
 
 
 def display_message_box(message: str, warning: str = None):
@@ -115,13 +114,17 @@ def commit(
 
         if not staged.has_changes:
             typer.secho("\n❌ Error: No staged changes found\n", fg=typer.colors.RED, err=True)
-            typer.echo("Use 'git add <files>' to stage changes before running gitcommit.\n", err=True)
+            typer.echo(
+                "Use 'git add <files>' to stage changes before running gitcommit.\n", err=True
+            )
             typer.echo("Example:", err=True)
             typer.echo("  git add .", err=True)
             typer.echo("  gitcommit\n", err=True)
             raise typer.Exit(code=1)
 
-        typer.secho(f"✓ Found staged changes in {staged.file_count} file(s)\n", fg=typer.colors.GREEN)
+        typer.secho(
+            f"✓ Found staged changes in {staged.file_count} file(s)\n", fg=typer.colors.GREEN
+        )
 
         # Step 2: Get diff
         diff = get_staged_diff()
@@ -139,11 +142,15 @@ def commit(
                 fg=typer.colors.RED,
                 err=True,
             )
-            typer.echo("The Ollama service did not respond within the configured timeout.\n", err=True)
+            typer.echo(
+                "The Ollama service did not respond within the configured timeout.\n", err=True
+            )
             typer.echo("Suggestions:", err=True)
-            typer.echo(f"  • Increase timeout: export GITCOMMIT_TIMEOUT=180", err=True)
-            typer.echo(f"  • Check Ollama service status", err=True)
-            typer.echo(f"  • Try a smaller/faster model: gitcommit --model codellama:7b\n", err=True)
+            typer.echo("  • Increase timeout: export GITCOMMIT_TIMEOUT=180", err=True)
+            typer.echo("  • Check Ollama service status", err=True)
+            typer.echo(
+                "  • Try a smaller/faster model: gitcommit --model codellama:7b\n", err=True
+            )
             raise typer.Exit(code=2)
         except httpx.ConnectError:
             typer.secho(
@@ -155,7 +162,10 @@ def commit(
             typer.echo("Suggestions:", err=True)
             typer.echo("  • Check network connectivity", err=True)
             typer.echo("  • Verify Ollama service is running", err=True)
-            typer.echo("  • Use custom endpoint: export GITCOMMIT_ENDPOINT=http://localhost:11434\n", err=True)
+            typer.echo(
+                "  • Use custom endpoint: export GITCOMMIT_ENDPOINT=http://localhost:11434\n",
+                err=True,
+            )
             raise typer.Exit(code=2)
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 404:
@@ -200,24 +210,32 @@ def commit(
             # Confirm and commit
             typer.echo("\n📝 Creating commit...")
             commit_hash = create_commit(message)
-            typer.secho(f"✓ Commit created successfully\n", fg=typer.colors.GREEN)
+            typer.secho("✓ Commit created successfully\n", fg=typer.colors.GREEN)
             typer.echo(f"Commit hash: {commit_hash}")
             raise typer.Exit(code=0)
 
         elif choice == "e":
             # TODO: Implement edit functionality (User Story 2)
-            typer.secho("\n❌ Edit functionality not yet implemented (User Story 2)\n", fg=typer.colors.RED, err=True)
+            typer.secho(
+                "\n❌ Edit functionality not yet implemented (User Story 2)\n",
+                fg=typer.colors.RED,
+                err=True,
+            )
             raise typer.Exit(code=1)
 
         elif choice == "x":
             # Cancel
-            typer.secho("\n❌ Cancelled. Staged changes remain uncommitted.", fg=typer.colors.YELLOW)
+            typer.secho(
+                "\n❌ Cancelled. Staged changes remain uncommitted.", fg=typer.colors.YELLOW
+            )
             raise typer.Exit(code=1)
 
     except NotAGitRepositoryError:
         typer.secho("\n❌ Error: Not a git repository\n", fg=typer.colors.RED, err=True)
         typer.echo("Current directory is not a git repository.\n", err=True)
-        typer.echo("Run 'git init' to initialize a repository or navigate to an existing one.\n", err=True)
+        typer.echo(
+            "Run 'git init' to initialize a repository or navigate to an existing one.\n", err=True
+        )
         raise typer.Exit(code=1)
     except GitNotFoundError:
         typer.secho("\n❌ Error: Git executable not found in PATH\n", fg=typer.colors.RED, err=True)

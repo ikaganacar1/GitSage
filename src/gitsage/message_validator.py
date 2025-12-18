@@ -1,8 +1,6 @@
 """Conventional Commit message format validation."""
 
 import re
-from typing import Optional
-
 
 # Conventional Commit pattern per data-model.md
 CONVENTIONAL_COMMIT_PATTERN = re.compile(
@@ -17,7 +15,7 @@ CONVENTIONAL_COMMIT_PATTERN = re.compile(
 )
 
 
-def validate_conventional_commit(message: str) -> tuple[bool, Optional[str]]:
+def validate_conventional_commit(message: str) -> tuple[bool, str | None]:
     """Validate a commit message against Conventional Commit format.
 
     Args:
