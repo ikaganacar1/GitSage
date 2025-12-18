@@ -3,9 +3,7 @@
 import os
 from unittest.mock import patch
 
-import pytest
-
-from gitcommit.config import Configuration
+from gitsage.config import Configuration
 
 
 def test_default_configuration():

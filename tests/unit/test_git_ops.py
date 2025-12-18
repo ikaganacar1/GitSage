@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gitcommit.git_ops import (
+from gitsage.git_ops import (
     GitError,
     GitNotFoundError,
     NotAGitRepositoryError,
@@ -16,15 +16,13 @@ from gitcommit.git_ops import (
 )
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_check_staged_changes_with_changes(mock_run):
     """Test checking staged changes when changes exist."""
     # Mock git diff --staged --quiet (exit code 1 = changes exist)
     mock_run_quiet = MagicMock(returncode=1, stderr="", stdout="")
     # Mock git diff --staged --name-only
-    mock_run_files = MagicMock(
-        returncode=0, stdout="file1.py\nfile2.py\n", stderr=""
-    )
+    mock_run_files = MagicMock(returncode=0, stdout="file1.py\nfile2.py\n", stderr="")
 
     mock_run.side_effect = [mock_run_quiet, mock_run_files]
 
@@ -34,7 +32,7 @@ def test_check_staged_changes_with_changes(mock_run):
     assert result.file_count == 2
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_check_staged_changes_no_changes(mock_run):
     """Test checking staged changes when no changes exist."""
     # Mock git diff --staged --quiet (exit code 0 = no changes)
@@ -46,7 +44,7 @@ def test_check_staged_changes_no_changes(mock_run):
     assert result.file_count == 0
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_check_staged_changes_not_a_repo(mock_run):
     """Test check_staged_changes raises error when not in git repository."""
     mock_run.return_value = MagicMock(
@@ -59,7 +57,7 @@ def test_check_staged_changes_not_a_repo(mock_run):
         check_staged_changes()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_check_staged_changes_git_not_found(mock_run):
     """Test check_staged_changes raises error when git not found."""
     mock_run.side_effect = FileNotFoundError()
@@ -68,7 +66,7 @@ def test_check_staged_changes_git_not_found(mock_run):
         check_staged_changes()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_get_staged_diff_success(mock_run):
     """Test getting staged diff successfully."""
     expected_diff = """diff --git a/file.py b/file.py
@@ -92,7 +90,7 @@ index 1234567..abcdefg 100644
     mock_run.assert_called_once()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_get_staged_diff_not_a_repo(mock_run):
     """Test get_staged_diff raises error when not in git repository."""
     mock_run.side_effect = subprocess.CalledProcessError(
@@ -103,7 +101,7 @@ def test_get_staged_diff_not_a_repo(mock_run):
         get_staged_diff()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_get_staged_diff_git_not_found(mock_run):
     """Test get_staged_diff raises error when git not found."""
     mock_run.side_effect = FileNotFoundError()
@@ -112,7 +110,7 @@ def test_get_staged_diff_git_not_found(mock_run):
         get_staged_diff()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_create_commit_success(mock_run):
     """Test creating commit successfully."""
     # Mock git commit -m
@@ -129,7 +127,7 @@ def test_create_commit_success(mock_run):
     mock_run.assert_called_once()
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_create_commit_with_fallback_hash(mock_run):
     """Test creating commit with fallback hash retrieval."""
     # Mock git commit -m (no hash in output)
@@ -153,7 +151,7 @@ def test_create_commit_with_fallback_hash(mock_run):
     assert mock_run.call_count == 2
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_create_commit_not_a_repo(mock_run):
     """Test create_commit raises error when not in git repository."""
     mock_run.side_effect = subprocess.CalledProcessError(
@@ -164,7 +162,7 @@ def test_create_commit_not_a_repo(mock_run):
         create_commit("feat: add feature")
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_create_commit_git_not_found(mock_run):
     """Test create_commit raises error when git not found."""
     mock_run.side_effect = FileNotFoundError()
@@ -173,12 +171,10 @@ def test_create_commit_git_not_found(mock_run):
         create_commit("feat: add feature")
 
 
-@patch("gitcommit.git_ops.subprocess.run")
+@patch("gitsage.git_ops.subprocess.run")
 def test_create_commit_hook_rejection(mock_run):
     """Test create_commit raises error when pre-commit hook rejects."""
-    mock_run.side_effect = subprocess.CalledProcessError(
-        1, "git", stderr="pre-commit hook failed"
-    )
+    mock_run.side_effect = subprocess.CalledProcessError(1, "git", stderr="pre-commit hook failed")
 
     with pytest.raises(GitError):
         create_commit("feat: add feature")
