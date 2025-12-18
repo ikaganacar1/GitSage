@@ -36,10 +36,10 @@
 
 **Tasks**:
 
-- [ ] T001 Create CHANGELOG.md documenting breaking changes (package rename from gitcommit to gitsage, command rename, environment variable changes with backward compatibility)
-- [ ] T002 [P] Create feature branch 002-gitsage-refactor-atomics if not exists, verify git status clean
-- [ ] T003 [P] Document migration path in specs/002-gitsage-refactor-atomics/MIGRATION.md (uninstall gitcommit, install gitsage, update aliases, optional env var updates)
-- [ ] T004 Run existing tests from Feature 001 to establish baseline (pytest tests/unit/ -v), capture results as reference
+- [x] T001 Create CHANGELOG.md documenting breaking changes (package rename from gitcommit to gitsage, command rename, environment variable changes with backward compatibility)
+- [x] T002 [P] Create feature branch 002-gitsage-refactor-atomics if not exists, verify git status clean
+- [x] T003 [P] Document migration path in specs/002-gitsage-refactor-atomics/MIGRATION.md (uninstall gitcommit, install gitsage, update aliases, optional env var updates)
+- [x] T004 Run existing tests from Feature 001 to establish baseline (pytest tests/unit/ -v), capture results as reference
 
 **Validation**: All setup tasks complete, baseline test results captured, migration docs ready
 
@@ -67,24 +67,24 @@
 
 ### 2.1: Package Metadata
 
-- [ ] T005 [US1] Update pyproject.toml: Change name from "gitcommit" to "gitsage", update entry point to "gitsage = gitsage.main:app"
-- [ ] T006 [US1] Update pyproject.toml: Bump version to 2.0.0 (breaking change), update description to reference "GitSage"
+- [x] T005 [US1] Update pyproject.toml: Change name from "gitcommit" to "gitsage", update entry point to "gitsage = gitsage.main:app"
+- [x] T006 [US1] Update pyproject.toml: Bump version to 2.0.0 (breaking change), update description to reference "GitSage"
 
 ### 2.2: Module Renaming
 
-- [ ] T007 [US1] Rename directory src/gitcommit/ to src/gitsage/ using git mv command
-- [ ] T008 [US1] Update src/gitsage/__init__.py: Change package name metadata to "gitsage", version "2.0.0"
+- [x] T007 [US1] Rename directory src/gitcommit/ to src/gitsage/ using git mv command
+- [x] T008 [US1] Update src/gitsage/__init__.py: Change package name metadata to "gitsage", version "2.0.0"
 
 ### 2.3: Import Statement Updates
 
-- [ ] T009 [P] [US1] Update all import statements in src/gitsage/*.py: Replace "from gitcommit" with "from gitsage" (config.py, prompts.py, git_ops.py, message_validator.py, llm_client.py, main.py)
-- [ ] T010 [P] [US1] Update all import statements in tests/unit/*.py: Replace "from gitcommit" with "from gitsage" or "import gitcommit" with "import gitsage"
-- [ ] T011 [P] [US1] Rename tests directory structure if needed: Update any references to gitcommit in test file paths or module imports
+- [x] T009 [P] [US1] Update all import statements in src/gitsage/*.py: Replace "from gitcommit" with "from gitsage" (config.py, prompts.py, git_ops.py, message_validator.py, llm_client.py, main.py)
+- [x] T010 [P] [US1] Update all import statements in tests/unit/*.py: Replace "from gitcommit" with "from gitsage" or "import gitcommit" with "import gitsage"
+- [x] T011 [P] [US1] Rename tests directory structure if needed: Update any references to gitcommit in test file paths or module imports
 
 ### 2.4: Documentation Updates
 
-- [ ] T012 [P] [US1] Update README.md: Replace all "gitcommit" references with "gitsage", add migration section at top linking to MIGRATION.md
-- [ ] T013 [P] [US1] Update all docstrings and comments in src/gitsage/*.py: Replace "gitcommit" with "gitsage" where referencing package name
+- [x] T012 [P] [US1] Update README.md: Replace all "gitcommit" references with "gitsage", add migration section at top linking to MIGRATION.md
+- [x] T013 [P] [US1] Update all docstrings and comments in src/gitsage/*.py: Replace "gitcommit" with "gitsage" where referencing package name
 
 **Phase 2 Validation**:
 - Run `pytest tests/unit/ -v` after renaming, all tests pass (imports work under new name)
@@ -120,18 +120,18 @@ T009 (update src/ imports) || T010 (update tests/ imports) || T011 (test structu
 
 ### 3.1: Thinking Tag Parser Implementation
 
-- [ ] T014 [P] [US2] Create src/gitsage/tag_parser.py with strip_thinking_tags(text: str) -> tuple[str, bool] function per contract specs/002-gitsage-refactor-atomics/contracts/thinking-tag-parser.md
-- [ ] T015 [P] [US2] Implement regex pattern for thinking tag removal: re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE) with recursive removal logic
+- [x] T014 [P] [US2] Create src/gitsage/tag_parser.py with strip_thinking_tags(text: str) -> tuple[str, bool] function per contract specs/002-gitsage-refactor-atomics/contracts/thinking-tag-parser.md
+- [x] T015 [P] [US2] Implement regex pattern for thinking tag removal: re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE) with recursive removal logic
 
 ### 3.2: Integration with LLM Client
 
-- [ ] T016 [US2] Extend src/gitsage/llm_client.py: Import tag_parser, call strip_thinking_tags() on response before returning, track had_thinking_tags flag
-- [ ] T017 [US2] Update LLMResponse dataclass in llm_client.py: Add cleaned_response: str and had_thinking_tags: bool fields
+- [x] T016 [US2] Extend src/gitsage/llm_client.py: Import tag_parser, call strip_thinking_tags() on response before returning, track had_thinking_tags flag
+- [x] T017 [US2] Update LLMResponse dataclass in llm_client.py: Add cleaned_response: str and had_thinking_tags: bool fields
 
 ### 3.3: Testing
 
-- [ ] T018 [P] [US2] Create tests/unit/test_tag_parser.py with 10 test cases per contract: no tags, single tag, multiple tags, nested tags, empty tags, malformed tags, case variations, multiline tags, only tags/no content, whitespace handling
-- [ ] T019 [US2] Run pytest tests/unit/test_tag_parser.py -v, verify all 10 tests pass, verify performance <5ms for 1KB text
+- [x] T018 [P] [US2] Create tests/unit/test_tag_parser.py with 10 test cases per contract: no tags, single tag, multiple tags, nested tags, empty tags, malformed tags, case variations, multiline tags, only tags/no content, whitespace handling
+- [x] T019 [US2] Run pytest tests/unit/test_tag_parser.py -v, verify all 10 tests pass, verify performance <5ms for 1KB text
 
 **Phase 3 Validation**:
 - All 10 tag parser tests pass
@@ -171,13 +171,13 @@ T014 (create module) → T015 (implement regex) → T016-T017 (integrate) → T0
 
 ### 4.1: Enhanced System Prompt
 
-- [ ] T020 [P] [US3] Replace COMMIT_MESSAGE_SYSTEM_PROMPT in src/gitsage/prompts.py with enhanced prompt per contract specs/002-gitsage-refactor-atomics/contracts/enhanced-system-prompt.md (includes 7 few-shot examples)
-- [ ] T021 [P] [US3] Verify all 7 examples in new prompt pass validate_conventional_commit() from message_validator.py (run validation test)
+- [x] T020 [P] [US3] Replace COMMIT_MESSAGE_SYSTEM_PROMPT in src/gitsage/prompts.py with enhanced prompt per contract specs/002-gitsage-refactor-atomics/contracts/enhanced-system-prompt.md (includes 7 few-shot examples)
+- [x] T021 [P] [US3] Verify all 7 examples in new prompt pass validate_conventional_commit() from message_validator.py (run validation test)
 
 ### 4.2: Validation Testing
 
-- [ ] T022 [P] [US3] Extend tests/unit/test_message_validator.py: Add tests for all 7 few-shot examples to ensure they validate successfully
-- [ ] T023 [US3] Create tests/integration/test_prompt_adherence.py: Generate sample messages with new prompt, measure type correctness and format validity (if full integration test desired)
+- [x] T022 [P] [US3] Extend tests/unit/test_message_validator.py: Add tests for all 7 few-shot examples to ensure they validate successfully
+- [x] T023 [US3] Create tests/integration/test_prompt_adherence.py: Generate sample messages with new prompt, measure type correctness and format validity (if full integration test desired)
 
 **Phase 4 Validation**:
 - All 7 few-shot examples pass validation
@@ -216,23 +216,23 @@ T020 (update prompt) || T021 (validate examples) || T022 (extend unit tests) || 
 
 ### 5.1: Configuration Extension
 
-- [ ] T024 [P] [US4] Extend src/gitsage/config.py: Add atomic_threshold_lines: int = 500 and atomic_threshold_files: int = 3 to Configuration dataclass
-- [ ] T025 [P] [US4] Update Configuration.from_environment() in config.py: Load GITSAGE_ATOMIC_LINES and GITSAGE_ATOMIC_FILES environment variables, parse as integers with defaults
+- [x] T024 [P] [US4] Extend src/gitsage/config.py: Add atomic_threshold_lines: int = 500 and atomic_threshold_files: int = 3 to Configuration dataclass
+- [x] T025 [P] [US4] Update Configuration.from_environment() in config.py: Load GITSAGE_ATOMIC_LINES and GITSAGE_ATOMIC_FILES environment variables, parse as integers with defaults
 
 ### 5.2: Data Model Entities
 
-- [ ] T026 [P] [US4] Create data model classes in src/gitsage/atomic_commit.py: DiffAnalysis, CommitChunk, AtomicCommitProposal dataclasses per data-model.md
-- [ ] T027 [P] [US4] Extend UserAction enum in main.py or create in atomic_commit.py: Add ACCEPT_ALL, REVIEW_CHUNKS, MERGE_ALL values for atomic commit workflow
+- [x] T026 [P] [US4] Create data model classes in src/gitsage/atomic_commit.py: DiffAnalysis, CommitChunk, AtomicCommitProposal dataclasses per data-model.md
+- [x] T027 [P] [US4] Extend UserAction enum in main.py or create in atomic_commit.py: Add ACCEPT_ALL, REVIEW_CHUNKS, MERGE_ALL values for atomic commit workflow
 
 ### 5.3: Diff Analysis Logic
 
-- [ ] T028 [US4] Implement analyze_diff(diff, file_count, config) in src/gitsage/atomic_commit.py per contract specs/002-gitsage-refactor-atomics/contracts/atomic-commit-workflow.md: Parse diff for file paths and line counts, check thresholds, return DiffAnalysis
-- [ ] T029 [US4] Implement split_diff_into_chunks(diff, files, config) in atomic_commit.py per contract: Apply heuristics (test pairing, directory cohesion, config separation, max chunk size 400 lines), return AtomicCommitProposal
+- [x] T028 [US4] Implement analyze_diff(diff, file_count, config) in src/gitsage/atomic_commit.py per contract specs/002-gitsage-refactor-atomics/contracts/atomic-commit-workflow.md: Parse diff for file paths and line counts, check thresholds, return DiffAnalysis
+- [x] T029 [US4] Implement split_diff_into_chunks(diff, files, config) in atomic_commit.py per contract: Apply heuristics (test pairing, directory cohesion, config separation, max chunk size 400 lines), return AtomicCommitProposal
 
 ### 5.4: Atomic Commit Execution
 
-- [ ] T030 [US4] Implement commit_chunks_sequentially(proposal, config, llm_client) in atomic_commit.py per contract: Manage git staging (reset/add for each chunk), generate messages per chunk, commit sequentially, return list of commit hashes
-- [ ] T031 [US4] Add error handling to commit_chunks_sequentially(): Handle chunk commit failures, provide retry/skip/abort options, restore staging state on abort
+- [x] T030 [US4] Implement commit_chunks_sequentially(proposal, config, llm_client) in atomic_commit.py per contract: Manage git staging (reset/add for each chunk), generate messages per chunk, commit sequentially, return list of commit hashes
+- [x] T031 [US4] Add error handling to commit_chunks_sequentially(): Handle chunk commit failures, provide retry/skip/abort options, restore staging state on abort
 
 ### 5.5: CLI Integration
 
@@ -242,7 +242,7 @@ T020 (update prompt) || T021 (validate examples) || T022 (extend unit tests) || 
 
 ### 5.6: Testing
 
-- [ ] T035 [P] [US4] Create tests/unit/test_atomic_commit.py: Test analyze_diff() for below/above threshold, test split_diff_into_chunks() for heuristics (test pairing, config separation, chunk size limit), mock git operations
+- [x] T035 [P] [US4] Create tests/unit/test_atomic_commit.py: Test analyze_diff() for below/above threshold, test split_diff_into_chunks() for heuristics (test pairing, config separation, chunk size limit), mock git operations
 
 **Phase 5 Validation**:
 - Run pytest tests/unit/test_atomic_commit.py -v, all tests pass
@@ -273,9 +273,9 @@ T032 (main.py workflow) || T033 (display) || T034 (interaction)
 
 **Tasks**:
 
-- [ ] T036 [P] Verify backward compatibility: Test GITCOMMIT_* environment variables still work alongside GITSAGE_*, verify GITSAGE_* takes precedence when both set
-- [ ] T037 [P] Update README.md with complete feature documentation: Add atomic commits section, thinking tag removal note, enhanced prompt quality mention, environment variable reference table
-- [ ] T038 Run full test suite and format check: `pytest tests/ -v && ruff check . && ruff format .`, verify all tests pass, zero linting errors
+- [x] T036 [P] Verify backward compatibility: Test GITCOMMIT_* environment variables still work alongside GITSAGE_*, verify GITSAGE_* takes precedence when both set
+- [x] T037 [P] Update README.md with complete feature documentation: Add atomic commits section, thinking tag removal note, enhanced prompt quality mention, environment variable reference table
+- [x] T038 Run full test suite and format check: `pytest tests/ -v && ruff check . && ruff format .`, verify all tests pass, zero linting errors
 
 **Phase 6 Validation**:
 - All tests pass (unit + integration if present)
