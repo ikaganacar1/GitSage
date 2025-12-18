@@ -17,21 +17,53 @@
   the iteration process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [single/web/mobile - determines source structure]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: Python 3.11+ (per Constitution I)
+**Primary Dependencies**: [e.g., Click/Typer for CLI, httpx for Ollama, or NEEDS CLARIFICATION]
+**Storage**: [if applicable, e.g., SQLite, JSON files, PostgreSQL or N/A]
+**Testing**: pytest (per Constitution - Development Standards)
+**Linting**: Ruff (per Constitution II)
+**Target Platform**: [e.g., Linux server, cross-platform CLI, or NEEDS CLARIFICATION]
+**Project Type**: CLI Application (per Constitution III)
+**External Services**: Ollama endpoint at http://ollama.ikaganacar.com (per Constitution IV)
+**Performance Goals**: [domain-specific, e.g., <1s response time, or NEEDS CLARIFICATION]
+**Constraints**: [domain-specific, e.g., offline capability, memory limits, or NEEDS CLARIFICATION]
+**Scale/Scope**: [domain-specific, e.g., concurrent users, data volume, or NEEDS CLARIFICATION]
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+**I. Python 3.11+ Standards**
+- [ ] All code uses Python 3.11+ syntax and features
+- [ ] No deprecated Python 3.10- patterns used
+
+**II. PEP 8 & Ruff Compliance**
+- [ ] Ruff configuration present in pyproject.toml or ruff.toml
+- [ ] Pre-commit hooks or CI checks configured for Ruff linting
+- [ ] Code formatting automated via `ruff format`
+
+**III. CLI-First Architecture**
+- [ ] All features expose CLI interface
+- [ ] Commands support --help documentation
+- [ ] Output formats: JSON + human-readable
+- [ ] Exit codes follow POSIX conventions
+- [ ] stdin/stdout/stderr used correctly
+
+**IV. Ollama Integration**
+- [ ] Ollama endpoint configurable via OLLAMA_ENDPOINT environment variable
+- [ ] Default endpoint: http://ollama.ikaganacar.com
+- [ ] Connection error handling implemented
+- [ ] Request/response logging for debugging
+- [ ] Timeout handling configured (default 30s)
+
+**V. Conventional Commits**
+- [ ] Commit message format documented in CONTRIBUTING.md or README
+- [ ] Pre-commit hooks or CI validation for commit message format
+- [ ] Team trained on conventional commit types (feat, fix, chore, etc.)
+
+**Complexity Justification Required?**
+- [ ] No - implementation straightforward, no architectural complexity
+- [ ] Yes - see Complexity Tracking section below
 
 ## Project Structure
 
