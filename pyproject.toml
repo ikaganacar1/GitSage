@@ -3,16 +3,16 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gitcommit"
-version = "0.1.0"
-description = "AI-powered git commit message generator using Ollama"
+name = "gitsage"
+version = "2.0.0"
+description = "GitSage - AI-powered git commit message generator with atomic commits using Ollama"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "Your Name", email = "you@example.com"}
 ]
-keywords = ["git", "commit", "ai", "ollama", "conventional-commits", "cli"]
+keywords = ["git", "commit", "ai", "ollama", "conventional-commits", "cli", "atomic-commits"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -37,13 +37,13 @@ dev = [
 ]
 
 [project.scripts]
-gitcommit = "gitcommit.main:app"
+gitsage = "gitsage.main:app"
 
 [project.urls]
-Homepage = "https://github.com/yourusername/gitcommit"
-Documentation = "https://github.com/yourusername/gitcommit#readme"
-Repository = "https://github.com/yourusername/gitcommit"
-Issues = "https://github.com/yourusername/gitcommit/issues"
+Homepage = "https://github.com/yourusername/gitsage"
+Documentation = "https://github.com/yourusername/gitsage#readme"
+Repository = "https://github.com/yourusername/gitsage"
+Issues = "https://github.com/yourusername/gitsage/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
